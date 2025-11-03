@@ -15,32 +15,27 @@ export function handleHostMessage(event, room) {
     
     switch (type) {
         case 'client_chat_message':
-            if (data.message) {
-                // Get username from the userId in the data, or from the room.peers
+            if (data.message && data.userId) {
+                // Get username from playersData first (most reliable source)
                 let senderUsername = 'Unknown';
                 
-                console.log('Processing chat from clientId:', clientId, 'userId:', data.userId); // Debug log
+                console.log('Processing chat from userId:', data.userId, 'playersData:', playersData); // Debug log
                 
-                // First try to get from the data itself if userId is provided
-                if (data.userId && playersData[data.userId]) {
+                // Primary: Get from playersData using the userId sent by the client
+                if (playersData[data.userId]) {
                     senderUsername = playersData[data.userId].username;
                     console.log('Found username in playersData:', senderUsername); // Debug log
                 }
                 
-                // Fallback: try clientIdToUserId mapping
-                if (senderUsername === 'Unknown') {
-                    const mappedUserId = clientIdToUserId.get(clientId);
-                    console.log('Mapped userId:', mappedUserId); // Debug log
-                    if (mappedUserId && playersData[mappedUserId]) {
-                        senderUsername = playersData[mappedUserId].username;
-                        console.log('Found username via mapping:', senderUsername); // Debug log
-                    }
-                }
-                
-                // Last fallback: try room.peers
+                // Fallback: try room.peers using the clientId
                 if (senderUsername === 'Unknown' && room.peers[clientId]) {
                     senderUsername = room.peers[clientId].username || 'Unknown';
                     console.log('Found username in room.peers:', senderUsername); // Debug log
+                    
+                    // Update playersData with this username for future use
+                    if (!playersData[data.userId]) {
+                        playersData[data.userId] = { username: senderUsername };
+                    }
                 }
 
                 console.log('Sending validated message with username:', senderUsername); // Debug log
