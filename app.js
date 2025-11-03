@@ -81,10 +81,12 @@ async function main() {
             e.preventDefault();
             const message = chatInputEl.value.trim();
             if (message) {
+                // No change needed here, but confirming it's correct to send the message.
+                // The host will determine the username from the connection (clientId).
                 room.send({
                     type: 'client_chat_message',
                     message: message,
-                    userId: currentUser.id
+                    userId: currentUser.id // Still useful for mapping to persistent data
                 });
                 chatInputEl.value = '';
             }
