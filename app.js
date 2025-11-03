@@ -79,7 +79,7 @@ async function main() {
 
         // Central message handler
         room.onmessage = (event) => {
-            const { data } = event;
+            const { data, clientId } = event; // Include clientId for host logic
             console.log('Received message:', data); // Debug log
             switch(data.type) {
                 case 'validated_chat_message':
@@ -91,8 +91,10 @@ async function main() {
                     }
                     break;
                 case 'client_chat_message':
-                    // This case is for the sender's own echoed message, which we now ignore
-                    // because we are using an optimistic UI update.
+                    // This message should only be processed by the host.
+                    if (isHost) {
+                        handleHostMessage({ data, clientId }, room); // Pass the necessary parts of the event
+                    }
                     break;
                 default:
                     // Route other messages to role-specific handlers

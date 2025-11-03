@@ -15,6 +15,7 @@ export function handleHostMessage(event, room) {
     
     switch (type) {
         case 'client_chat_message':
+            // This is now the exclusive path for host to handle incoming chat.
             if (data.message && data.userId && data.messageId) {
                 // Get username from playersData first (most reliable source)
                 let senderUsername = 'Unknown';
