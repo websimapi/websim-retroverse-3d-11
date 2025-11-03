@@ -16,11 +16,35 @@ export function handleHostMessage(event, room) {
     switch (type) {
         case 'client_chat_message':
             if (data.message) {
-                // Simplified and more reliable username lookup.
-                // room.peers[clientId] is the most direct way to get the username of the sender.
-                const senderPeer = room.peers[clientId];
-                const senderUsername = senderPeer ? senderPeer.username : 'Unknown';
+                // Get username from the userId in the data, or from the room.peers
+                let senderUsername = 'Unknown';
+                
+                console.log('Processing chat from clientId:', clientId, 'userId:', data.userId); // Debug log
+                
+                // First try to get from the data itself if userId is provided
+                if (data.userId && playersData[data.userId]) {
+                    senderUsername = playersData[data.userId].username;
+                    console.log('Found username in playersData:', senderUsername); // Debug log
+                }
+                
+                // Fallback: try clientIdToUserId mapping
+                if (senderUsername === 'Unknown') {
+                    const mappedUserId = clientIdToUserId.get(clientId);
+                    console.log('Mapped userId:', mappedUserId); // Debug log
+                    if (mappedUserId && playersData[mappedUserId]) {
+                        senderUsername = playersData[mappedUserId].username;
+                        console.log('Found username via mapping:', senderUsername); // Debug log
+                    }
+                }
+                
+                // Last fallback: try room.peers
+                if (senderUsername === 'Unknown' && room.peers[clientId]) {
+                    senderUsername = room.peers[clientId].username || 'Unknown';
+                    console.log('Found username in room.peers:', senderUsername); // Debug log
+                }
 
+                console.log('Sending validated message with username:', senderUsername); // Debug log
+                
                 // Host validates the message and relays it in a structured object
                 room.send({
                     type: 'validated_chat_message',

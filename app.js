@@ -58,11 +58,15 @@ async function main() {
 
         // Central message handler
         room.onmessage = (event) => {
-            const { data, username } = event;
+            const { data } = event;
+            console.log('Received message:', data); // Debug log
             switch(data.type) {
                 case 'validated_chat_message':
-                    if (data.payload) {
+                    if (data.payload && data.payload.original_sender && data.payload.message) {
+                        console.log('Displaying chat:', data.payload.original_sender, data.payload.message); // Debug log
                         displayChatMessage(data.payload.original_sender, data.payload.message, true);
+                    } else {
+                        console.error('Invalid chat message payload:', data);
                     }
                     break;
                 default:
@@ -81,12 +85,10 @@ async function main() {
             e.preventDefault();
             const message = chatInputEl.value.trim();
             if (message) {
-                // No change needed here, but confirming it's correct to send the message.
-                // The host will determine the username from the connection (clientId).
                 room.send({
                     type: 'client_chat_message',
                     message: message,
-                    userId: currentUser.id // Still useful for mapping to persistent data
+                    userId: currentUser.id
                 });
                 chatInputEl.value = '';
             }
