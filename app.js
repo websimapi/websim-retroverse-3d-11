@@ -12,9 +12,30 @@ const chatMessagesEl = document.getElementById('chat-messages');
 const chatFormEl = document.getElementById('chat-form');
 const chatInputEl = document.getElementById('chat-input');
 
-function displayChatMessage(username, message, isValidated) {
+function displayChatMessage(username, message, isValidated, messageId) {
+    // If we receive a validated message, try to find and replace its pending version.
+    if (isValidated && messageId) {
+        const pendingMsg = document.querySelector(`.message[data-id="${messageId}"]`);
+        if (pendingMsg) {
+            // Found the pending message, let's update it to be validated.
+            pendingMsg.classList.remove('pending');
+            const checkmarkEl = document.createElement('span');
+            checkmarkEl.classList.add('checkmark');
+            checkmarkEl.textContent = ' ✓';
+            pendingMsg.appendChild(checkmarkEl);
+            // We found and updated the message, no need to create a new one.
+            return;
+        }
+    }
+
     const messageEl = document.createElement('div');
     messageEl.classList.add('message');
+    if (messageId) {
+        messageEl.dataset.id = messageId;
+    }
+    if (!isValidated) {
+        messageEl.classList.add('pending');
+    }
 
     const usernameEl = document.createElement('span');
     usernameEl.classList.add('username');
@@ -64,10 +85,14 @@ async function main() {
                 case 'validated_chat_message':
                     if (data.payload && data.payload.original_sender && data.payload.message) {
                         console.log('Displaying chat:', data.payload.original_sender, data.payload.message); // Debug log
-                        displayChatMessage(data.payload.original_sender, data.payload.message, true);
+                        displayChatMessage(data.payload.original_sender, data.payload.message, true, data.payload.messageId);
                     } else {
                         console.error('Invalid chat message payload:', data);
                     }
+                    break;
+                case 'client_chat_message':
+                    // This case is for the sender's own echoed message, which we now ignore
+                    // because we are using an optimistic UI update.
                     break;
                 default:
                     // Route other messages to role-specific handlers
@@ -85,11 +110,17 @@ async function main() {
             e.preventDefault();
             const message = chatInputEl.value.trim();
             if (message) {
+                const messageId = `${currentUser.id}-${Date.now()}`;
+
+                // Optimistically display the message for the sender immediately.
+                displayChatMessage(currentUser.username, message, false, messageId);
+
                 room.send({
                     type: 'client_chat_message',
                     message: message,
                     userId: currentUser.id,
-                    echo: true  // Ensure sender receives their own message
+                    messageId: messageId,
+                    echo: false // No longer need the sender to get the raw message back
                 });
                 chatInputEl.value = '';
             }

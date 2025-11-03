@@ -15,37 +15,32 @@ export function handleHostMessage(event, room) {
     
     switch (type) {
         case 'client_chat_message':
-            if (data.message && data.userId) {
+            if (data.message && data.userId && data.messageId) {
                 // Get username from playersData first (most reliable source)
                 let senderUsername = 'Unknown';
                 
-                console.log('Processing chat from userId:', data.userId, 'playersData:', playersData); // Debug log
-                
                 // Primary: Get from playersData using the userId sent by the client
-                if (playersData[data.userId]) {
+                if (playersData[data.userId] && playersData[data.userId].username) {
                     senderUsername = playersData[data.userId].username;
-                    console.log('Found username in playersData:', senderUsername); // Debug log
                 }
                 
-                // Fallback: try room.peers using the clientId
+                // Fallback: try room.peers using the clientId and update playersData for next time
                 if (senderUsername === 'Unknown' && room.peers[clientId]) {
                     senderUsername = room.peers[clientId].username || 'Unknown';
-                    console.log('Found username in room.peers:', senderUsername); // Debug log
-                    
-                    // Update playersData with this username for future use
+                    // Persist this username for future lookups to make it more reliable
                     if (!playersData[data.userId]) {
-                        playersData[data.userId] = { username: senderUsername };
+                        playersData[data.userId] = {};
                     }
+                    playersData[data.userId].username = senderUsername;
                 }
 
-                console.log('Sending validated message with username:', senderUsername); // Debug log
-                
                 // Host validates the message and relays it in a structured object
                 room.send({
                     type: 'validated_chat_message',
                     payload: {
                         original_sender: senderUsername,
-                        message: data.message
+                        message: data.message,
+                        messageId: data.messageId // Pass the ID back for de-duplication
                     },
                     echo: true  // Ensure all clients including host see the validated message
                 });

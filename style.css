@@ -81,6 +81,10 @@ h1 {
     color: #1E90FF; /* Dodger blue for usernames */
 }
 
+#chat-messages .message.pending {
+    color: #888; /* Gray out pending messages */
+}
+
 #chat-messages .message .checkmark {
     color: #00ff00; /* Green for validated checkmark */
     font-weight: bold;
