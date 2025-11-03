@@ -61,7 +61,9 @@ async function main() {
             const { data, username } = event;
             switch(data.type) {
                 case 'validated_chat_message':
-                    displayChatMessage(data.username, data.message, true);
+                    if (data.payload) {
+                        displayChatMessage(data.payload.original_sender, data.payload.message, true);
+                    }
                     break;
                 default:
                     // Route other messages to role-specific handlers

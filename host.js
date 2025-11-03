@@ -16,13 +16,14 @@ export function handleHostMessage(event, room) {
     switch (type) {
         case 'client_chat_message':
             if (data.message) {
-                // Get the sender's username from the peers list for reliability
                 const senderUsername = room.peers[clientId]?.username || 'Unknown';
-                // The host receives a message from a client (or themself) and relays it
+                // Host validates the message and relays it in a structured object
                 room.send({
                     type: 'validated_chat_message',
-                    username: senderUsername,
-                    message: data.message
+                    payload: {
+                        original_sender: senderUsername,
+                        message: data.message
+                    }
                 });
             }
             break;
