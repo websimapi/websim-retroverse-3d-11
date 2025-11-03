@@ -16,7 +16,9 @@ export function handleHostMessage(event, room) {
     switch (type) {
         case 'client_chat_message':
             if (data.message) {
-                const senderUsername = room.peers[clientId]?.username || 'Unknown';
+                // Use the username from the event object directly.
+                // This is more reliable than relying on room.peers, which might have a slight delay in updating.
+                const senderUsername = username || 'Unknown';
                 // Host validates the message and relays it in a structured object
                 room.send({
                     type: 'validated_chat_message',
