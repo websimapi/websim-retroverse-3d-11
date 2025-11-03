@@ -10,15 +10,16 @@ const clientIdToUserId = new Map();
 let playersData = {}; // Moved to module scope for access in handler
 
 export function handleHostMessage(event, room) {
-    const { data, clientId, username } = event;
+    const { data, clientId } = event; // Removed 'username' from destructuring, it's not on the event.
     const { type, position, userId } = data;
     
     switch (type) {
         case 'client_chat_message':
             if (data.message) {
-                // Use the username from the event object directly.
-                // This is more reliable than relying on room.peers, which might have a slight delay in updating.
-                const senderUsername = username || 'Unknown';
+                // Look up the sender's username from the room.peers object using their clientId.
+                const senderPeer = room.peers[clientId];
+                const senderUsername = senderPeer ? senderPeer.username : 'Unknown';
+
                 // Host validates the message and relays it in a structured object
                 room.send({
                     type: 'validated_chat_message',
