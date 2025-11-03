@@ -16,9 +16,26 @@ export function handleHostMessage(event, room) {
     switch (type) {
         case 'client_chat_message':
             if (data.message) {
-                // Look up the sender's username from the room.peers object using their clientId.
-                const senderPeer = room.peers[clientId];
-                const senderUsername = senderPeer ? senderPeer.username : 'Unknown';
+                // Get username from the userId in the data, or from the room.peers
+                let senderUsername = 'Unknown';
+                
+                // First try to get from the data itself if userId is provided
+                if (data.userId && playersData[data.userId]) {
+                    senderUsername = playersData[data.userId].username;
+                }
+                
+                // Fallback: try clientIdToUserId mapping
+                if (senderUsername === 'Unknown') {
+                    const userId = clientIdToUserId.get(clientId);
+                    if (userId && playersData[userId]) {
+                        senderUsername = playersData[userId].username;
+                    }
+                }
+                
+                // Last fallback: try room.peers
+                if (senderUsername === 'Unknown' && room.peers[clientId]) {
+                    senderUsername = room.peers[clientId].username || 'Unknown';
+                }
 
                 // Host validates the message and relays it in a structured object
                 room.send({

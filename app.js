@@ -83,7 +83,8 @@ async function main() {
             if (message) {
                 room.send({
                     type: 'client_chat_message',
-                    message: message
+                    message: message,
+                    userId: currentUser.id
                 });
                 chatInputEl.value = '';
             }
