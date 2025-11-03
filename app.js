@@ -12,63 +12,9 @@ const chatMessagesEl = document.getElementById('chat-messages');
 const chatFormEl = document.getElementById('chat-form');
 const chatInputEl = document.getElementById('chat-input');
 
-function setupChat(room, currentUser) {
-    chatFormEl.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const message = chatInputEl.value.trim();
-        if (!message) return;
-
-        const messageId = `${currentUser.id}-${Date.now()}`;
-
-        // Optimistically display the message for the sender immediately.
-        displayChatMessage(currentUser.username, message, false, messageId);
-
-        try {
-            room.send({
-                type: 'client_chat_message',
-                message: message,
-                userId: currentUser.id,
-                messageId: messageId,
-                echo: false
-            });
-        } catch (error) {
-            console.error("Failed to send chat message:", error);
-            // Optionally, update the UI to show the message failed to send
-            const pendingMsg = document.querySelector(`.message[data-id="${messageId}"]`);
-            if (pendingMsg) {
-                pendingMsg.style.color = 'red';
-                pendingMsg.textContent += ' (Failed to send)';
-            }
-        }
-        
-        chatInputEl.value = '';
-    });
-}
-
-function displayChatMessage(username, message, isValidated, messageId) {
-    // If we receive a validated message, try to find and replace its pending version.
-    if (isValidated && messageId) {
-        const pendingMsg = document.querySelector(`.message[data-id="${messageId}"]`);
-        if (pendingMsg) {
-            // Found the pending message, let's update it to be validated.
-            pendingMsg.classList.remove('pending');
-            const checkmarkEl = document.createElement('span');
-            checkmarkEl.classList.add('checkmark');
-            checkmarkEl.textContent = ' ✓';
-            pendingMsg.appendChild(checkmarkEl);
-            // We found and updated the message, no need to create a new one.
-            return;
-        }
-    }
-
+function displayChatMessage(username, message, isValidated) {
     const messageEl = document.createElement('div');
     messageEl.classList.add('message');
-    if (messageId) {
-        messageEl.dataset.id = messageId;
-    }
-    if (!isValidated) {
-        messageEl.classList.add('pending');
-    }
 
     const usernameEl = document.createElement('span');
     usernameEl.classList.add('username');
@@ -112,21 +58,12 @@ async function main() {
 
         // Central message handler
         room.onmessage = (event) => {
-            const { data, clientId } = event; // Include clientId for host logic
-            console.log('Received message:', data); // Debug log
+            const { data, username } = event;
             switch(data.type) {
                 case 'validated_chat_message':
-                    if (data.payload && data.payload.original_sender && data.payload.message) {
-                        console.log('Displaying chat:', data.payload.original_sender, data.payload.message); // Debug log
-                        displayChatMessage(data.payload.original_sender, data.payload.message, true, data.payload.messageId);
-                    } else {
-                        console.error('Invalid chat message payload:', data);
-                    }
-                    break;
-                case 'client_chat_message':
-                    // This message should only be processed by the host.
-                    if (isHost) {
-                        handleHostMessage({ data, clientId }, room); // Pass the necessary parts of the event
+                    if (data.payload) {
+                        // The new payload contains senderName and message
+                        displayChatMessage(data.payload.senderName, data.payload.message, true);
                     }
                     break;
                 default:
@@ -141,7 +78,19 @@ async function main() {
         };
 
         // Chat form submission
-        setupChat(room, currentUser);
+        chatFormEl.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const message = chatInputEl.value.trim();
+            if (message) {
+                room.send({
+                    type: 'client_chat_message',
+                    message: message,
+                    userId: currentUser.id,
+                    username: currentUser.username // Add username directly to the payload
+                });
+                chatInputEl.value = '';
+            }
+        });
 
         if (isHost) {
             roleEl.textContent = `Role: HOST (${currentUser.username})`;

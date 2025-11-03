@@ -10,40 +10,32 @@ const clientIdToUserId = new Map();
 let playersData = {}; // Moved to module scope for access in handler
 
 export function handleHostMessage(event, room) {
-    const { data, clientId } = event;
+    const { data, clientId } = event; // Removed 'username' from destructuring, it's not on the event.
     const { type, position, userId } = data;
     
     switch (type) {
         case 'client_chat_message':
-            // This is now the exclusive path for host to handle incoming chat.
-            if (data.message && data.userId && data.messageId) {
-                // Get username from playersData first (most reliable source)
+            if (data.message && data.userId) {
                 let senderUsername = 'Unknown';
-                
-                // Primary: Get from playersData using the userId sent by the client
-                if (playersData[data.userId] && playersData[data.userId].username) {
-                    senderUsername = playersData[data.userId].username;
-                }
-                
-                // Fallback: try room.peers using the clientId and update playersData for next time
-                if (senderUsername === 'Unknown' && room.peers[clientId]) {
-                    senderUsername = room.peers[clientId].username || 'Unknown';
-                    // Persist this username for future lookups to make it more reliable
-                    if (!playersData[data.userId]) {
-                        playersData[data.userId] = {};
-                    }
-                    playersData[data.userId].username = senderUsername;
+
+                // Priority 1: Use username from the message payload itself.
+                if (data.username) {
+                    senderUsername = data.username;
+                } 
+                // Priority 2 (Fallback): Use the live peers object.
+                else if (room.peers[clientId] && room.peers[clientId].username) {
+                    senderUsername = room.peers[clientId].username;
                 }
 
                 // Host validates the message and relays it in a structured object
                 room.send({
                     type: 'validated_chat_message',
                     payload: {
-                        original_sender: senderUsername,
+                        senderId: data.userId,
+                        senderName: senderUsername,
                         message: data.message,
-                        messageId: data.messageId // Pass the ID back for de-duplication
-                    },
-                    echo: true  // Ensure all clients including host see the validated message
+                        timestamp: new Date().toISOString()
+                    }
                 });
             }
             break;
