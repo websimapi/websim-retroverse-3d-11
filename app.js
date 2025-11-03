@@ -88,7 +88,8 @@ async function main() {
                 room.send({
                     type: 'client_chat_message',
                     message: message,
-                    userId: currentUser.id
+                    userId: currentUser.id,
+                    echo: true  // Ensure sender receives their own message
                 });
                 chatInputEl.value = '';
             }

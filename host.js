@@ -46,7 +46,8 @@ export function handleHostMessage(event, room) {
                     payload: {
                         original_sender: senderUsername,
                         message: data.message
-                    }
+                    },
+                    echo: true  // Ensure all clients including host see the validated message
                 });
             }
             break;
